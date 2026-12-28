@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"net"
 	"sync"
 )
@@ -65,6 +66,31 @@ func (this *Server) Handler(conn net.Conn) {
 
 	//广播用户上线的信息
 	this.BroadCast(user, "已上线")
+
+	//监听用户写入信息
+	go func() {
+
+		for {
+			buff := make([]byte, 1024)
+
+			n, err := conn.Read(buff)
+			if n == 0 {
+				this.BroadCast(user, "下线")
+				return
+			}
+
+			if err != nil && err != io.EOF { //读取越界
+				fmt.Println("conn read err:", err)
+				return
+			}
+
+			//读取用户信息
+			msg := string(buff[:n-1])
+
+			this.BroadCast(user, msg)
+		}
+	}()
+
 }
 
 // 启动server接口
