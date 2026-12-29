@@ -56,16 +56,10 @@ func (this *Server) Handler(conn net.Conn) {
 	//fmt.Println("服务端连接成功")
 
 	//用户上线，将用户加入到OnlineUserMap中
-	user := NewUser(conn)
+	user := NewUser(conn,this)
 
-	this.mpLock.Lock()
-
-	this.OlineUserMap[user.Name] = user
-
-	this.mpLock.Unlock()
-
-	//广播用户上线的信息
-	this.BroadCast(user, "已上线")
+	//用户上线
+	user.Online()
 
 	//监听用户写入信息
 	go func() {
@@ -75,7 +69,7 @@ func (this *Server) Handler(conn net.Conn) {
 
 			n, err := conn.Read(buff)
 			if n == 0 {
-				this.BroadCast(user, "下线")
+				user.Offline()//用户下线
 				return
 			}
 
@@ -87,7 +81,7 @@ func (this *Server) Handler(conn net.Conn) {
 			//读取用户信息
 			msg := string(buff[:n-1])
 
-			this.BroadCast(user, msg)
+			user.DoMessage(msg)
 		}
 	}()
 
