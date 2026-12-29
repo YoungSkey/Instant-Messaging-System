@@ -5,6 +5,7 @@ import (
 	"io"
 	"net"
 	"sync"
+	"time"
 )
 
 type Server struct {
@@ -56,10 +57,12 @@ func (this *Server) Handler(conn net.Conn) {
 	//fmt.Println("服务端连接成功")
 
 	//用户上线，将用户加入到OnlineUserMap中
-	user := NewUser(conn,this)
+	user := NewUser(conn, this)
 
 	//用户上线
 	user.Online()
+
+	isLive := make(chan bool) //判断用户是否活跃的channel
 
 	//监听用户写入信息
 	go func() {
@@ -69,7 +72,7 @@ func (this *Server) Handler(conn net.Conn) {
 
 			n, err := conn.Read(buff)
 			if n == 0 {
-				user.Offline()//用户下线
+				user.Offline() //用户下线
 				return
 			}
 
@@ -82,9 +85,30 @@ func (this *Server) Handler(conn net.Conn) {
 			msg := string(buff[:n-1])
 
 			user.DoMessage(msg)
+
+			//当前用户是活跃的
+			isLive <- true
 		}
 	}()
 
+	for {
+		select {
+		case <-isLive:
+			//用户活跃
+		case <-time.After(10 * time.Second):
+			//已经超时
+
+			user.SendMsg("您因超时已被踢")
+
+			//关闭用户的信息channel
+			close(user.C)
+
+			//关闭用户的socket
+			conn.Close()
+
+			return
+		}
+	}
 }
 
 // 启动server接口
