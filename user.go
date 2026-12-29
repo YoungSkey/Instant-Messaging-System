@@ -90,6 +90,31 @@ func (this *User) DoMessage(msg string) {
 			this.Name = newname
 			this.SendMsg("您已经更新用户名" + newname)
 		}
+	} else if len(msg) > 3 && msg[:3] == "to|" {
+		//消息协议：“to|touser|message”
+
+		//1.获取用户名
+		username := strings.Split(msg, "|")[1]
+		if username == "" {
+			this.SendMsg("消息格式不正确，请使用“to|用户名|消息”格式")
+			return
+		}
+
+		//2.获取用户名对应的user
+		touser, ok := this.server.OlineUserMap[username]
+		if !ok {
+			this.SendMsg("当前" + username + "用户不存在")
+			return
+		}
+
+		//3.发送信息
+		content := strings.Split(msg, "|")[2]
+		if content == "" {
+			this.SendMsg("无消息内容，请重发")
+			return
+		}
+		touser.SendMsg(this.Name + ":" + content)
+
 	} else {
 		this.server.BroadCast(this, msg)
 	}
