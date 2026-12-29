@@ -3,11 +3,11 @@ package main
 import "net"
 
 type User struct {
-	Name string
-	Addr string
-	C    chan string
-	conn net.Conn
-	server	*Server
+	Name   string
+	Addr   string
+	C      chan string
+	conn   net.Conn
+	server *Server
 }
 
 // 创建一个用户
@@ -31,8 +31,8 @@ func NewUser(conn net.Conn, server *Server) *User {
 	return user
 }
 
-//用户上线
-func (this *User)Online(){
+// 用户上线
+func (this *User) Online() {
 	//用户上线
 	this.server.mpLock.Lock()
 	this.server.OlineUserMap[this.Name] = this
@@ -42,25 +42,42 @@ func (this *User)Online(){
 	this.server.BroadCast(this, "已上线")
 }
 
-//用户下线
-func (this *User)Offline(){
+// 用户下线
+func (this *User) Offline() {
 	//用户上线
 	this.server.mpLock.Lock()
-	delete(this.server.OlineUserMap,this.Name)
+	delete(this.server.OlineUserMap, this.Name)
 	this.server.mpLock.Unlock()
 
 	//广播用户上线的信息
 	this.server.BroadCast(this, "已下线")
 }
 
-func (this *User)DoMessage(msg string){
-	this.server.BroadCast(this, msg)
+// 发送信息
+func (this *User) SendMsg(msg string) {
+	this.conn.Write([]byte(msg + "\n"))
+}
+
+// 处理用户信息
+func (this *User) DoMessage(msg string) {
+
+	if msg == "onlineuser" {
+		for _, user := range this.server.OlineUserMap {
+			if user == this {
+				continue
+			}
+			onlinmsg := "[" + user.Addr + "]" + user.Name + ":" + "在线"
+			this.SendMsg(onlinmsg)
+		}
+	} else {
+		this.server.BroadCast(this, msg)
+	}
 }
 
 func (this *User) ListenMessage() {
 	for {
 		msg := <-this.C
 
-		this.conn.Write([]byte(msg + "\n"))
+		this.SendMsg(msg)
 	}
 }
