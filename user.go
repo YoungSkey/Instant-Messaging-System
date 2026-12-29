@@ -62,6 +62,7 @@ func (this *User) SendMsg(msg string) {
 func (this *User) DoMessage(msg string) {
 
 	if msg == "onlineuser" {
+		this.server.mpLock.Lock()
 		for _, user := range this.server.OlineUserMap {
 			if user == this {
 				continue
@@ -69,6 +70,7 @@ func (this *User) DoMessage(msg string) {
 			onlinmsg := "[" + user.Addr + "]" + user.Name + ":" + "在线"
 			this.SendMsg(onlinmsg)
 		}
+		this.server.mpLock.Unlock()
 	} else {
 		this.server.BroadCast(this, msg)
 	}
