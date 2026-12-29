@@ -1,6 +1,9 @@
 package main
 
-import "net"
+import (
+	"net"
+	"strings"
+)
 
 type User struct {
 	Name   string
@@ -71,6 +74,22 @@ func (this *User) DoMessage(msg string) {
 			this.SendMsg(onlinmsg)
 		}
 		this.server.mpLock.Unlock()
+	} else if len(msg) > 7 && msg[:7] == "rename|" {
+		//消息格式：rename|张三
+		newname := strings.Split(msg, "|")[1]
+
+		_, ok := this.server.OlineUserMap[newname]
+		if ok {
+			this.SendMsg("当前用户名已经被使用")
+		} else {
+			this.server.mpLock.Lock()
+			delete(this.server.OlineUserMap, this.Name)
+			this.server.OlineUserMap[newname] = this
+			this.server.mpLock.Unlock()
+
+			this.Name = newname
+			this.SendMsg("您已经更新用户名" + newname)
+		}
 	} else {
 		this.server.BroadCast(this, msg)
 	}
