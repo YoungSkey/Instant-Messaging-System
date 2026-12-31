@@ -21,7 +21,7 @@ func NewClient(serverip string, serverport int) *Client {
 	client := &Client{
 		ServerIp:   serverip,
 		ServerPort: serverport,
-		flag:       999,
+		flag:       0,
 	}
 
 	//连接server
@@ -43,11 +43,11 @@ func (this *Client) menu() bool {
 	fmt.Println("1.公聊模式")
 	fmt.Println("2.私聊模式")
 	fmt.Println("3.更新用户名")
-	fmt.Println("0.退出")
+	fmt.Println("-1.退出")
 
 	fmt.Scanln(&flag)
 
-	if flag >= 0 && flag < 4 {
+	if flag >= -1 && flag < 4 {
 		this.flag = flag
 		return true
 	} else {
@@ -83,6 +83,51 @@ func (this *Client) publicChat() {
 	}
 }
 
+// 2.私聊模式接口
+func (this *Client) selectUser() { //查询当前在线用户
+	msg := "onlineuser\n"
+
+	_, err := this.conn.Write([]byte(msg))
+	if err != nil {
+		fmt.Println("conn.Write err:", err)
+		return
+	}
+
+}
+
+func (this *Client) privateChat() {
+	var remoteuser string
+	var chatMsg string
+
+	this.selectUser()
+	fmt.Println(">>>>>请输入聊天对象[用户名]，exit退出：")
+	fmt.Scanln(&remoteuser)
+
+	//发送信息给服务端
+	for remoteuser != "exit" {
+
+		for chatMsg != "exit" {
+			if len(chatMsg) != 0 {
+				sendMsg := "to|" + remoteuser + "|" + chatMsg + "\n"
+				_, err := this.conn.Write([]byte(sendMsg))
+				if err != nil {
+					fmt.Println("conn.Write err:", err)
+					break
+				}
+			}
+
+			fmt.Println(">>>>>请输入聊天内容，exit退出：")
+			fmt.Scanln(&chatMsg)
+		}
+
+		this.selectUser()
+		fmt.Println(">>>>>请输入聊天对象[用户名]，exit退出：")
+		fmt.Scanln(&remoteuser)
+		chatMsg = "" //重置chatMsg
+	}
+
+}
+
 // 3.更新用户名接口
 func (this *Client) updateName() bool {
 	fmt.Println(">>>>>请输入用户名：")
@@ -101,17 +146,18 @@ func (this *Client) updateName() bool {
 
 // 处理用户选择的模式
 func (this *Client) Run() {
-	for this.flag != 0 {
+	for this.flag != -1 {
 		for this.menu() != true {
 		}
 
 		//根据用户选择处理不同业务
 		switch this.flag {
 		case 1:
+			//公聊模式
 			this.publicChat()
 		case 2:
-			fmt.Println("私聊模式")
-			break
+			//私聊模式
+			this.privateChat()
 		case 3:
 			//更新用户名
 			this.updateName()

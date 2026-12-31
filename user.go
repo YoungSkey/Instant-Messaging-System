@@ -96,14 +96,14 @@ func (this *User) DoMessage(msg string) {
 		//1.获取用户名
 		username := strings.Split(msg, "|")[1]
 		if username == "" {
-			this.SendMsg("消息格式不正确，请使用“to|用户名|消息”格式")
+			this.SendMsg("未输入用户名")
 			return
 		}
 
 		//2.获取用户名对应的user
 		touser, ok := this.server.OlineUserMap[username]
 		if !ok {
-			this.SendMsg("当前" + username + "用户不存在")
+			this.SendMsg("当前“" + username + "”用户不存在")
 			return
 		}
 
