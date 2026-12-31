@@ -9,7 +9,7 @@ type User struct {
 	Name   string
 	Addr   string
 	C      chan string
-	conn   net.Conn
+	conn   net.Conn //服务端端侧连接
 	server *Server
 }
 

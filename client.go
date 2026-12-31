@@ -3,7 +3,9 @@ package main
 import (
 	"flag"
 	"fmt"
+	"io"
 	"net"
+	"os"
 )
 
 type Client struct {
@@ -54,6 +56,27 @@ func (this *Client) menu() bool {
 	}
 }
 
+// 处理server回应的消息，直接显示到标准输出
+func (this *Client) DealResponse() {
+	io.Copy(os.Stdout, this.conn)
+}
+
+// 更新用户名接口
+func (this *Client) updateName() bool {
+	fmt.Println(">>>>>请输入用户名：")
+	fmt.Scanln(&this.Name)
+
+	sendMsg := "rename|" + this.Name
+
+	_, err := this.conn.Write([]byte(sendMsg))
+	if err != nil {
+		fmt.Println("conn.Write err:", err)
+		return false
+	}
+
+	return true
+}
+
 // 处理用户选择的模式
 func (this *Client) Run() {
 	for this.flag != 0 {
@@ -69,8 +92,8 @@ func (this *Client) Run() {
 			fmt.Println("私聊模式")
 			break
 		case 3:
-			fmt.Println("更新用户名")
-			break
+			//更新用户名
+			this.updateName()
 		}
 	}
 }
@@ -93,6 +116,8 @@ func main() {
 		fmt.Println(">>>>>连接服务器失败...")
 		return
 	}
+
+	go client.DealResponse()
 
 	fmt.Println(">>>>>连接服务器成功...")
 	client.Run()
