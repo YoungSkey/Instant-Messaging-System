@@ -40,7 +40,7 @@ func NewClient(serverip string, serverport int) *Client {
 func (this *Client) menu() bool {
 
 	var flag int
-	fmt.Println("1.群聊模式")
+	fmt.Println("1.公聊模式")
 	fmt.Println("2.私聊模式")
 	fmt.Println("3.更新用户名")
 	fmt.Println("0.退出")
@@ -61,12 +61,34 @@ func (this *Client) DealResponse() {
 	io.Copy(os.Stdout, this.conn)
 }
 
-// 更新用户名接口
+// 1.公聊模式接口
+func (this *Client) publicChat() {
+	//接收用户信息
+	var chatMsg string
+
+	//发送信息给服务端
+	for chatMsg != "exit" {
+
+		if len(chatMsg) != 0 {
+			sendMsg := chatMsg + "\n"
+			_, err := this.conn.Write([]byte(sendMsg))
+			if err != nil {
+				fmt.Println("conn.Write err:", err)
+				break
+			}
+		}
+
+		fmt.Println(">>>>>请输入聊天内容，exit退出：")
+		fmt.Scanln(&chatMsg)
+	}
+}
+
+// 3.更新用户名接口
 func (this *Client) updateName() bool {
 	fmt.Println(">>>>>请输入用户名：")
 	fmt.Scanln(&this.Name)
 
-	sendMsg := "rename|" + this.Name
+	sendMsg := "rename|" + this.Name + "\n"
 
 	_, err := this.conn.Write([]byte(sendMsg))
 	if err != nil {
@@ -86,8 +108,7 @@ func (this *Client) Run() {
 		//根据用户选择处理不同业务
 		switch this.flag {
 		case 1:
-			fmt.Println("公聊模式")
-			break
+			this.publicChat()
 		case 2:
 			fmt.Println("私聊模式")
 			break
