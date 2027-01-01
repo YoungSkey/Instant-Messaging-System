@@ -95,7 +95,7 @@ func (this *Server) Handler(conn net.Conn) {
 		select {
 		case <-isLive:
 			//用户活跃
-		case <-time.After(60 * time.Second):
+		case <-time.After(5 * time.Second):
 			//已经超时
 
 			user.SendMsg("您因超时已被踢")

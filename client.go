@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"os"
 )
 
 type Client struct {
@@ -14,6 +13,7 @@ type Client struct {
 	Name       string
 	conn       net.Conn
 	flag       int
+	connect    chan bool
 }
 
 func NewClient(serverip string, serverport int) *Client {
@@ -22,6 +22,7 @@ func NewClient(serverip string, serverport int) *Client {
 		ServerIp:   serverip,
 		ServerPort: serverport,
 		flag:       0,
+		connect:    make(chan bool),
 	}
 
 	//连接server
@@ -58,7 +59,23 @@ func (this *Client) menu() bool {
 
 // 处理server回应的消息，直接显示到标准输出
 func (this *Client) DealResponse() {
-	io.Copy(os.Stdout, this.conn)
+	//io.Copy(os.Stdout, this.conn)
+	for {
+		buf := make([]byte, 1024)
+
+		_, err := this.conn.Read(buf)
+		if err != nil {
+			if err == io.EOF {
+				fmt.Println(string(buf))
+			} else {
+				fmt.Println("conn.Read err:", err)
+			}
+			this.connect <- true
+			return
+		}
+
+		fmt.Println(string(buf))
+	}
 }
 
 // 1.公聊模式接口
@@ -187,6 +204,11 @@ func main() {
 	go client.DealResponse()
 
 	fmt.Println(">>>>>连接服务器成功...")
-	client.Run()
 
+	go func() {
+		client.Run()
+		client.connect <- true
+	}()
+
+	<-client.connect
 }
